@@ -5,6 +5,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import { loadKnowledge } from "../src/infrastructure/knowledge/knowledge-loader.ts";
+
 const ROOT = "openwiki";
 const META_PAGES = new Set([
   "INSTRUCTIONS.md",
@@ -54,10 +56,15 @@ function yamlBlock(text) {
   return data;
 }
 
+// O mesmo parser do runtime confere também os campos específicos de cada jogo.
+for (const game of ["super-mario-world", "sonic-the-hedgehog"]) {
+  if (!loadKnowledge(game).levels.length) throw new Error(`${game}: nenhuma fase`);
+}
+
 const failures = [];
 const pages = walk(ROOT);
 for (const file of pages) {
-  const text = readFileSync(file, "utf8");
+  const text = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
   const data = yamlBlock(text);
   if (!data) {
     failures.push(`${file}: sem bloco \`\`\`yaml (Dados)`);

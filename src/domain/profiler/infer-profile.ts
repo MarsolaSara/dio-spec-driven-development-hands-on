@@ -87,7 +87,7 @@ export function inferProfile(
     return {
       profile: "completionist",
       confidence,
-      signals: ["segredos", "coletas"],
+      signals: [...(plentySecrets ? ["segredos"] : []), ...(plentyCollects ? ["coletas"] : [])],
     };
   }
   return {

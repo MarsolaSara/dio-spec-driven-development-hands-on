@@ -1,5 +1,6 @@
 # WorldAdvisor
 
+O campo `data.game` de `game/profile_changed` seleciona a wiki de Sonic ou Mario. Eventos antigos sem esse campo usam Mario. Jogos desconhecidos e consultas sem conteúdo do jogo selecionado não geram dica.
 Consumidor inteligente do Game Copilot: processo Python separado que assina `game/profile_changed`, consulta a prosa da wiki via MCP e publica uma dica em pt-BR em `game/recommendations` com `source: "world-advisor"` e `evidence.wikiPage` apontando para uma página efetivamente lida. As regras determinísticas (`PlayerProfiler`, `ProgressionAdvisor`) não mudam e não conhecem LLM.
 
 ## Estrutura

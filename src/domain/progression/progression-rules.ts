@@ -13,6 +13,8 @@ export interface PlayerWorldState {
   secretExitsTaken: string[];
   bossesDefeated: string[];
   currentArea: string;
+  activeLevel?: string;
+  rings?: number;
   bossEngaged?: { boss: string; level: string };
 }
 
@@ -26,7 +28,7 @@ export function emptyWorldState(
     completedLevels: [],
     secretExitsTaken: [],
     bossesDefeated: [],
-    currentArea: "yoshis-island",
+    currentArea: "",
   };
 }
 
@@ -49,6 +51,7 @@ export function observeWorld(
       exit?: string;
       boss?: string;
       reason?: string;
+      rings?: number;
     };
   },
 ): PlayerWorldState {
@@ -56,8 +59,26 @@ export function observeWorld(
   if (event.type === "game/telemetry/area_entered" && event.data.area) {
     next.currentArea = event.data.area;
   }
+  if (event.type === "game/telemetry/level_started" && event.data.level) {
+    next.activeLevel = event.data.level;
+    delete next.rings;
+    delete next.bossEngaged;
+  }
+  if (event.type === "game/telemetry/inventory_opened") {
+    const rings = event.data.rings;
+    if (rings !== undefined && Number.isSafeInteger(rings) && rings >= 0) {
+      next.rings = rings;
+    } else {
+      delete next.rings;
+    }
+  }
   if (event.type === "game/telemetry/level_completed" && event.data.level) {
     const level = event.data.level;
+    if (state.activeLevel === level) {
+      delete next.activeLevel;
+      delete next.rings;
+      delete next.bossEngaged;
+    }
     next.completedLevels = state.completedLevels.includes(level)
       ? state.completedLevels
       : [...state.completedLevels, level];
@@ -99,6 +120,40 @@ export function progressionRecommendation(
   index: KnowledgeIndex,
   state: PlayerWorldState,
 ): ProgressionRecommendation | undefined {
+  const policy = policies[index.game];
+  const tip = policy?.(index, state);
+  if (!tip) return undefined;
+  return {
+    source: "progression-advisor",
+    profile: state.profile,
+    message: tip.message,
+    evidence: { wikiPage: `openwiki/${index.game}/${tip.page}.md` },
+  };
+}
+
+type Policy = (index: KnowledgeIndex, state: PlayerWorldState) =>
+  { message: string; page: string } | undefined;
+
+const sonic: Policy = (index, state) => {
+  const level = index.levels.find(l => l.id === state.activeLevel);
+  if (!level?.tips) return undefined;
+  const target = level.specialRings;
+  let text = level.tips[state.profile];
+  if (state.profile === "completionist" && target !== undefined) {
+    text = text.replace("{rings}", String(target));
+    if (state.rings !== undefined) {
+      const missing = target - state.rings;
+      if (missing <= 0) text = level.ready ?? text;
+      else {
+        const gap = missing === 1 ? "Falta 1 anel" : `Faltam ${missing} anéis`;
+        text = `${gap}. ${text}`;
+      }
+    }
+  }
+  return { message: `${level.name} — ${text}`, page: `levels/${level.id}` };
+};
+
+const mario: Policy = (index, state) => {
   // 1. O gating: nível cuja saída normal aponta para si mesmo (o loop da
   // Forest of Illusion) — o progresso exige o secret daquele nível.
   const looped = state.completedLevels.find((levelId) => {
@@ -112,10 +167,8 @@ export function progressionRecommendation(
     )?.exits.find((exit) => exit.kind === "secret");
     if (secret !== undefined) {
       return {
-        source: "progression-advisor" as AdvisorSource,
-        profile: state.profile,
         message: `A saída normal de ${looped} não progride — o caminho é a saída secreta, que leva a ${secret.goesTo}.`,
-        evidence: { wikiPage: `openwiki/super-mario-world/levels/${looped}.md` },
+        page: `levels/${looped}`,
       };
     }
   }
@@ -130,10 +183,8 @@ export function progressionRecommendation(
     );
     if (powerUp !== undefined) {
       return {
-        source: "progression-advisor" as AdvisorSource,
-        profile: state.profile,
         message: `Boss em ${castle?.name ?? state.bossEngaged.level}: leve o ${powerUp.name} — ${powerUp.effect}.`,
-        evidence: { wikiPage: `openwiki/super-mario-world/power-ups/${powerUp.id}.md` },
+        page: `power-ups/${powerUp.id}`,
       };
     }
   }
@@ -142,14 +193,17 @@ export function progressionRecommendation(
   const goal = nextGoalArea(index, state);
   if (goal !== undefined) {
     return {
-      source: "progression-advisor" as AdvisorSource,
-      profile: state.profile,
       message: `Próximo objetivo: progredir na área ${goal.area} até o castelo ${goal.castle.name}.`,
-      evidence: { wikiPage: `openwiki/super-mario-world/areas/${goal.area}.md` },
+      page: `areas/${goal.area}`,
     };
   }
   return undefined;
-}
+};
+
+const policies: Record<string, Policy> = {
+  "super-mario-world": mario,
+  "sonic-the-hedgehog": sonic,
+};
 
 export function levelWithSecret(index: KnowledgeIndex, id: string) {
   const level: KnowledgeLevel | undefined = index.levels.find((l) => l.id === id);

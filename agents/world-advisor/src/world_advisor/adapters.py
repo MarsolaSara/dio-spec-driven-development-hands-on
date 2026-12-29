@@ -20,7 +20,7 @@ from pydantic import BaseModel
 
 from .models import GameEvent
 
-GAME_WIKI_PREFIX = "openwiki/super-mario-world/"
+GAME_WIKI_PREFIXES = ("openwiki/super-mario-world/", "openwiki/sonic-the-hedgehog/")
 DEFAULT_MODEL = "google/gemma-4-31b-it"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
@@ -161,7 +161,7 @@ class McpWikiRetriever:
         pages: list[str] = []
         for item in result.get("results", []):
             page, _, anchor = item["ref"][0].partition("#")
-            if not page.startswith(GAME_WIKI_PREFIX):
+            if not page.startswith(GAME_WIKI_PREFIXES):
                 continue
             if page not in pages:
                 pages.append(page)

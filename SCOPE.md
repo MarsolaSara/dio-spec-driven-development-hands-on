@@ -1,5 +1,7 @@
 # SCOPE · Game Copilot
 
+> Extensão do fork · [ADR 0003](docs/adr/0003-green-hill.md) e [spec de Green Hill](docs/specs/green-hill.md) atualizam o escopo original abaixo. As etapas do curso permanecem como histórico.
+
 > Documento de escopo do projeto. Decisões registradas em sessão de planejamento (nov/2026).
 > Detalhes de arquitetura em [ARCHITECTURE.md](./ARCHITECTURE.md).
 
@@ -45,6 +47,7 @@ O jogo é **Super Mario World** (reconhecimento imediato da plateia, pré-requis
 | 15 | Gatilho do agente | Assina **somente** `game/profile_changed`; dedupe em memória por `(sessionId, profile)` | Non-goal: reagir a telemetria/cada evento; uma dica por perfil distinto por sessão |
 | 16 | Evidência do agente | `openwiki_search`/`openwiki_read` via MCP stdio no escopo `super-mario-world` (até `WORLD_ADVISOR_MAX_PAGES` páginas); `wikiPage` deve ser página lida, senão descarta; falha fechada com no máximo um retry | Nunca inventar segredo; sem publicação sem evidência real |
 | 17 | Contrato de recomendação | `game/recommendations` aceita `source: "progression-advisor"` e `"world-advisor"`; `evidence.wikiPage` obrigatório e `events: string[]` opcional | Uma saída só para as duas origens, contrastáveis na mesma fita |
+| 18 | Fork multijogo | Mario por padrão ou Sonic 1, uma wiki por execução | Mesmo motor, políticas de objetivo por jogo e saldo do HUD por ato |
 
 ## 5. Non-goals (explícitos nas specs)
 

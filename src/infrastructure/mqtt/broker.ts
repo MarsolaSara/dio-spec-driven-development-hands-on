@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import { connect } from "node:net";
@@ -43,7 +44,7 @@ export async function waitForBroker(timeoutMs = 15_000): Promise<void> {
 
 /**
  * Abre o MQTTX CLI como observador de `game/#` — o "barramento visível" da
- * demo. O binário vem do devDependency `mqttx-cli` via `node_modules/.bin`.
+ * demo. O binário vem do devDependency `mqttx-cli` via Node, inclusive no Windows.
  *
  * O CLI é lento para iniciar (~7s nesta máquina), então só retornamos depois
  * que ele confirmar `Subscribed to game/#`. Sem isso a fita seria publicada
@@ -53,8 +54,8 @@ export async function startMqttxObserver(
   timeoutMs = 20_000,
 ): Promise<ChildProcess> {
   const observer = spawn(
-    "mqttx",
-    ["sub", "-t", "game/#", "-h", BROKER_HOST, "-p", String(BROKER_PORT)],
+    process.execPath,
+    [fileURLToPath(import.meta.resolve("mqttx-cli/bin/index.js")), "sub", "-V", "3.1.1", "-t", "game/#", "-h", BROKER_HOST, "-p", String(BROKER_PORT)],
     { stdio: ["ignore", "pipe", "pipe"] },
   );
 

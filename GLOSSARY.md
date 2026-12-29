@@ -27,3 +27,9 @@ Regras vinculantes:
 - O **frontmatter da wiki é a única camada estruturada** de conhecimento — não existe `graph.ts` paralelo.
 - `PlayerProfiler` e `ProgressionAdvisor` são regras puras; LLM apenas no `WorldAdvisor`.
 - `evidence.wikiPage` só aponta para página efetivamente lida; o `WorldAdvisor` descarta a recomendação se o modelo citar uma página inventada.
+
+## Sonic the Hedgehog · Mega Drive
+
+- Zone é a área. Act é um level.
+- Rings é o saldo observado de anéis no HUD. Uma coleta pode representar vários anéis.
+- Giant Ring é a entrada opcional para o Special Stage, não um requisito para o ato seguinte.

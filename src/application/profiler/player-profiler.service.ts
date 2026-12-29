@@ -1,3 +1,4 @@
+import { GAME, type GameSlug } from "../../game/selection.js";
 import { Inject, Injectable } from "@nestjs/common";
 import {
   GAME_TOPIC,
@@ -29,15 +30,8 @@ export class PlayerProfilerService {
 
   constructor(
     @Inject(EventBusService) private readonly bus: EventBusService,
+    @Inject(GAME) private readonly game: GameSlug = "super-mario-world",
   ) {
-    this.bus.subscribe(GAME_TOPIC.areaEntered, (e) => this.onTelemetry(e));
-    this.bus.subscribe(GAME_TOPIC.levelStarted, (e) => this.onTelemetry(e));
-    this.bus.subscribe(GAME_TOPIC.levelCompleted, (e) => this.onTelemetry(e));
-    this.bus.subscribe(GAME_TOPIC.inventoryOpened, (e) => this.onTelemetry(e));
-    this.bus.subscribe(GAME_TOPIC.bossEngaged, (e) => this.onTelemetry(e));
-  }
-
-  onModuleInit(): void {
     this.bus.subscribe(GAME_TOPIC.areaEntered, (e) => this.onTelemetry(e));
     this.bus.subscribe(GAME_TOPIC.levelStarted, (e) => this.onTelemetry(e));
     this.bus.subscribe(GAME_TOPIC.levelCompleted, (e) => this.onTelemetry(e));
@@ -66,7 +60,7 @@ export class PlayerProfilerService {
       type: GAME_TOPIC.profileChanged,
       sessionId: event.sessionId,
       ts: event.ts,
-      data: snapshot,
+      data: { ...snapshot, game: this.game },
     });
   }
 }

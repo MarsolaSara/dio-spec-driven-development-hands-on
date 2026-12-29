@@ -58,6 +58,7 @@ export class ProgressionAdvisorService {
       exit?: string;
       boss?: string;
       reason?: string;
+      rings?: number;
     };
   }): void {
     const state = this.stateOf(event.sessionId);
@@ -94,7 +95,10 @@ export class ProgressionAdvisorService {
     recommendation: ProgressionRecommendation | undefined,
     ts: number,
   ): void {
-    if (recommendation === undefined) return;
+    if (recommendation === undefined) {
+      this.lastMessage.delete(state.sessionId);
+      return;
+    }
     const key = `${recommendation.profile}:${recommendation.message}`;
     if (this.lastMessage.get(state.sessionId) === key) return;
     this.lastMessage.set(state.sessionId, key);
