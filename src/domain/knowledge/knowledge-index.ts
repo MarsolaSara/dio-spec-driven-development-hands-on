@@ -20,6 +20,9 @@ export interface KnowledgeExit {
 }
 
 export interface KnowledgeLevel {
+  specialRings?: number;
+  ready?: string;
+  tips?: Record<"casual" | "completionist" | "speedrunner", string>;
   id: string;
   name: string;
   area: string;

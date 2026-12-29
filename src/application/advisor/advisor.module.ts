@@ -1,3 +1,4 @@
+import { selectedGame } from "../../game/selection.js";
 import { Module } from "@nestjs/common";
 import { EventBusModule } from "../event-bus/event-bus.module.js";
 import { KNOWLEDGE_INDEX } from "../../domain/knowledge/knowledge-index.js";
@@ -14,7 +15,7 @@ import { ProgressionAdvisorService } from "./progression-advisor.service.js";
     ProgressionAdvisorService,
     {
       provide: KNOWLEDGE_INDEX,
-      useValue: loadKnowledge("super-mario-world"),
+      useFactory: () => loadKnowledge(selectedGame()),
     },
   ],
   exports: [ProgressionAdvisorService],

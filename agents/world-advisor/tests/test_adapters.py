@@ -167,3 +167,9 @@ def test_mqtt_bus_drain_waits_for_pending_publishes() -> None:
     bus.drain()
 
     assert [ack.waited for ack in client.acked] == [1]
+
+
+def test_mcp_returns_sonic_sections() -> None:
+    page = "openwiki/sonic-the-hedgehog/levels/green-hill-2.md"
+    caller = StubToolCaller({"openwiki_search": {"results": [{"ref": [page + "#dados"]}]}})
+    assert McpWikiRetriever(REPO_ROOT, caller).search("sonic") == [page]

@@ -31,7 +31,7 @@ class WorldAdvisor:
         self._model = model
         self._bus = bus
         self._max_pages = max_pages
-        self._seen: set[tuple[str, str]] = set()
+        self._seen: set[tuple[str, str, str]] = set()
         bus.subscribe(PROFILE_CHANGED_TOPIC, self.advise)
 
     @staticmethod
@@ -49,21 +49,32 @@ class WorldAdvisor:
             return
 
         profile = event.data["profile"]
-        key = (event.sessionId, profile)
+        game = event.data.get("game", "super-mario-world")
+        if game not in ("super-mario-world", "sonic-the-hedgehog"):
+            return
+        key = (game, event.sessionId, profile)
         if key in self._seen:
             return
 
-        query = f"perfil {profile} super mario world"
+        query = f"perfil {profile} {game.replace('-', ' ')}"
         pages = self._attempt(lambda: self._retriever.search(query))
         if pages is None:
             return
 
         contents: dict[str, str] = {}
-        for page in pages[: self._max_pages]:
+        scoped = [
+            page for page in pages
+            if page.startswith(f"openwiki/{game}/") and page.endswith(".md")
+            and ".." not in page and "\\" not in page
+        ]
+        for page in scoped[: self._max_pages]:
             text = self._attempt(lambda p=page: self._retriever.read(p))
             if text is None:
                 return
-            contents[page] = text
+            if text.strip():
+                contents[page] = text
+        if not contents:
+            return
 
         draft = self._attempt(lambda: self._model.generate(profile, contents))
         if draft is None or draft.wikiPage not in contents:

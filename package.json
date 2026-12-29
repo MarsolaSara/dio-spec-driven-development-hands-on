@@ -8,10 +8,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "start": "tsx src/main.ts",
-    "demo": "tsx src/game/demo.ts",
+    "demo": "node --import tsx src/game/demo.ts",
     "broker:up": "podman compose up -d",
     "broker:down": "podman compose down",
-    "check:wiki": "node scripts/check-wiki.mjs"
+    "check:wiki": "node --import tsx scripts/check-wiki.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.5.1",

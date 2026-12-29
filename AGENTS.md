@@ -1,5 +1,7 @@
 # AGENTS.md · Game Copilot
 
+> Extensão do fork · [ADR 0003](docs/adr/0003-green-hill.md) e [spec de Green Hill](docs/specs/green-hill.md) atualizam o escopo original abaixo. As etapas do curso permanecem como histórico.
+
 Assistente de gameplay: a telemetria do jogo atravessa um barramento de eventos, alimenta um motor de regras determinístico e um console de recomendações.
 
 ## Fontes de verdade (leia antes de qualquer trabalho)
@@ -12,6 +14,8 @@ Assistente de gameplay: a telemetria do jogo atravessa um barramento de eventos,
 Em conflito entre código e documentos, **os documentos vencem** — e devem ser atualizados se uma decisão mudar (decisões são do Thiago; registre na tabela do SCOPE.md §4).
 
 ## Estado atual (atualize esta seção a cada etapa concluída)
+
+- [x] Fork · Green Hill, três fitas e WorldAdvisor com escopo por jogo.
 
 - [x] Bootstrap: documentação + scaffold (TS strict + Vitest, zero deps no core) + `@setup-matt-pocock-skills` (tracker **GitHub Issues** + labels de triagem, single-context: `GLOSSARY.md` + `docs/adr/`)
 - [x] **Etapa 01 — concluída** (`v0.1`): wiki OpenWiki do SMW — 39 páginas com schema completo, Claims com evidência (Issue #1 fechada)
@@ -31,7 +35,7 @@ Em conflito entre código e documentos, **os documentos vencem** — e devem ser
 
 ## Decisões vinculantes (não reabrir sem o Thiago)
 
-- **Jogo**: Super Mario World. Vocabulário Mario em código, wiki e glossário — *Avoid*: "quest", "batalha" (são `level`, `boss_engaged`, power-ups).
+- **Jogos**: Super Mario World e Sonic the Hedgehog (Mega Drive). Vocabulário Mario em código, wiki e glossário — *Avoid*: "quest", "batalha" (são `level`, `boss_engaged`, power-ups).
 - **Camada de conhecimento única**: `openwiki/` no formato OKF v0.2, commitada, **organizada por jogo** (`openwiki/<game-slug>/` — jogo novo = pasta nova). O motor de regras consome o **frontmatter** (via knowledge-loader); o agente consome a **prosa**. Não criar `graph.ts` paralelo. **A wiki contém apenas conhecimento de jogo** — nada de documentação de projeto.
 - **LLM só no WorldAdvisor**: `PlayerProfiler` e `ProgressionAdvisor` são regras puras, determinísticos e testáveis. Non-goal: agente reagir a cada evento. O `WorldAdvisor` é um processo Python separado (`agents/world-advisor/`): assina só `game/profile_changed`, consulta a prosa da wiki via MCP e publica dica em pt-BR com `evidence.wikiPage` efetivamente lida — nunca inventa página, nunca publica em falha. Modelo default `google/gemma-4-31b-it` (pago) via OpenRouter; ver [ADR-0002](./docs/adr/0002-world-advisor-python-mcp.md).
 - **Perfis**: `casual`, `completionist`, `speedrunner` — inferidos por agregação de eventos (com timestamps), publicados como `game/profile_changed`.

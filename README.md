@@ -1,114 +1,70 @@
-# Game Copilot
+# Game Copilot · Green Hill e Super Mario World
 
-Assistente de gameplay: **telemetria de gameplay → barramento de eventos → motor de regras determinístico → recomendações no console**. Desenvolvido em estágios, um por ticket, cada um passando pelo ciclo das Skills do Matt Pocock (`@grill-with-docs` → `@to-spec` → `@to-tickets` → `@implement`/`@tdd`/`@code-review` → `@retro`).
+**Com 49 anéis, vale procurar mais um. Com 50, a prioridade muda para conservar o saldo até a placa.** Quem está correndo contra o relógio pode passar direto. O mesmo ato de Sonic the Hedgehog (Mega Drive, 1991) gera três orientações conforme a sessão.
 
-> Curso: [Spec-Driven Development (DIO)](https://github.com/thpoiani/dio-spec-driven-development) · Slides desta aula: [Spec-Driven Development: da spec ao produto](https://thpoiani.github.io/dio-spec-driven-development-hands-on/).
+Evolução do [Game Copilot de Thiago Poiani](https://github.com/thpoiani/dio-spec-driven-development-hands-on) para o desafio DIO / CI&T. As fitas são telemetria simulada. NestJS e TypeScript processam os eventos via MQTT e imprimem a página que justifica cada dica.
 
-## Como executar
+## Rode primeiro a fita de coleta
 
-Requisitos: **Node 22+**, npm e **Podman com `podman compose`** (broker MQTT na porta 1883).
+Na raiz, com Node 22+, npm e Podman iniciado com `podman compose` disponível, deixe a porta 1883 livre para o EMQX. No Windows, inicie a máquina do Podman antes da demo.
 
 ```bash
 npm install
+npm run demo -- game=sonic-the-hedgehog fita=completionist speed=2
 ```
 
-### Demo (o momento canônico)
-
-O comando sobe o EMQX, espera o MQTTX CLI confirmar a subscrição em `game/#`, publica a fita no broker e imprime as recomendações no console enquanto os eventos aparecem no MQTTX — tudo sem comandos extras:
-
-```bash
-npm run demo
-```
-
-Uma fita específica, acelerada (o recomendado para ver o loop do casual na Forest of Illusion):
-
-```bash
-npm run demo -- fita=casual speed=2
-```
-
-O broker também pode ser controlado à parte:
-
-```bash
-npm run broker:up     # podman compose up -d
-npm run broker:down   # podman compose down
-```
-
-### App Nest
-
-Microserviço MQTT puro (sem HTTP); exige broker já rodando:
-
-```bash
-npm run broker:up
-npm start
-```
-
-A URL do broker é configurável por `MQTT_URL` (padrão: `mqtt://127.0.0.1:1883`). O broker é stock, sem usuário/senha — somente a porta 1883 é publicada. Ver [ADR-0001](./docs/adr/0001-mqtt-emqx.md).
-
-### Qualidade
-
-```bash
-npm test             # suíte (vitest)
-npm run test:watch   # suíte em watch
-npm run typecheck    # tsc --noEmit
-npm run check:wiki   # valida o schema da wiki OpenWiki
-```
-
-### Wiki visual (grafo do conhecimento)
-
-A base de conhecimento (`openwiki/`) pode ser explorada como grafo interativo com leitor Markdown lado a lado:
-
-```bash
-npm install -g openwiki   # CLI (uma vez; Node 22.22+)
-openwiki visualize        # abre o navegador (loopback, padrão porta 4321)
-```
-
-O grafo é construído dos links Markdown entre as páginas (`## Conexões` em cada conceito) e atualiza ao vivo conforme a wiki é editada. Opções úteis:
-
-```bash
-openwiki visualize --port 4400 --no-open    # porta específica, sem abrir o browser
-openwiki visualize openwiki --export site/graph   # export estático (hospedável)
-```
-
-## O que roda hoje (`v0.8`)
-
-| Componente | O que faz |
-|---|---|
-| **MqttEventBus** | contrato `EventBusService` sobre `@nestjs/microservices`: `ClientProxy.emit` com QoS 1, ponte `@EventPattern('game/#')`, `drain()` com ack antes de fechar |
-| **EMQX + MQTTX CLI** | broker local sem credenciais (`compose.yaml`) e observador aberto automaticamente pela demo |
-| **PlayerProfiler** | infere o perfil (`casual`, `completionist`, `speedrunner`) pela agregação dos eventos com timestamps |
-| **ProgressionAdvisor** | gating (o loop da Forest of Illusion), power-up por contexto, objetivo da área — com `source` e `evidence` da wiki |
-| **knowledge-loader** | wiki OpenWiki (OKF) → `KnowledgeIndex`, fail fast por arquivo/campo |
-| **WorldAdvisor** | agente Python separado: assina `game/profile_changed`, lê a prosa da wiki via MCP e publica dica em pt-BR com `evidence.wikiPage` real — [como rodar](./agents/world-advisor/README.md) |
-| **Console UI** | imprime perfis e recomendações com a origem e a evidência |
-
-O contrato de eventos (7 tópicos, payloads tipados) está em `src/domain/events/game-events.ts` e documentado no [ARCHITECTURE.md](./ARCHITECTURE.md).
-
-## Estrutura
+**Saída do console** · trecho da execução com Node 24 e um broker MQTT local Aedes, usando a opção adicional `--external-broker`. O modo padrão inicia EMQX pelo Podman. Os tempos representam a fita.
 
 ```text
-src/
-├── domain/          # puro, sem Nest: tipos de evento, regras do profiler, KnowledgeIndex
-├── application/     # serviços Nest: EventBus, profiler, advisor
-├── infrastructure/  # adapters: knowledge-loader + mqtt (config e lifecycle do broker)
-├── presentation/    # console-ui
-└── game/            # fitas de playthrough (JSON), runner e demo
+[960ms] [progression-advisor] (perfil: completionist)
+  Green Hill Zone · Act 2 — Falta 1 anel. Chegue à placa com pelo menos 50 anéis para abrir a fase especial.
+  evidência: openwiki/sonic-the-hedgehog/levels/green-hill-2.md
+
+[1080ms] [progression-advisor] (perfil: completionist)
+  Green Hill Zone · Act 2 — Conserve os anéis até a placa e salte no anel gigante para entrar na fase especial.
+  evidência: openwiki/sonic-the-hedgehog/levels/green-hill-2.md
 ```
 
-O transporte in-memory (`@nestjs/event-emitter`) foi removido; os testes usam um double síncrono do contrato em `tests/helpers/`.
+| Fita | Sinal observado | Conselho em Green Hill |
+|---|---|---|
+| casual | Ato 1 em 81 s, sem sequência de coleta | Seguir até a placa. No ato 3, esperar a bola se afastar para atacar Robotnik. |
+| completionist | Quatro grupos coletados no ato 2 | Calcular a diferença para 50 e avisar quando chegar ao limiar. |
+| speedrunner | Ato 1 em 31 s, sem desvio | Passar pela placa e seguir para o próximo ato. |
 
-## Documentação
+```bash
+npm run demo -- game=sonic-the-hedgehog fita=casual
+npm run demo -- game=sonic-the-hedgehog fita=speedrunner
+npm run demo
+npm run demo -- game=super-mario-world fita=completionist
+npm run demo -- game=super-mario-world fita=speedrunner
+npm run broker:down
+```
 
-| Documento | Conteúdo |
-|---|---|
-| [SCOPE.md](./SCOPE.md) | Escopo, decisões, non-goals, estágios |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | Arquitetura, componentes, contratos (eventos, perfis), fitas de demo |
-| [GLOSSARY.md](./GLOSSARY.md) | Vocabulário canônico e lista de *Avoid* (naming) |
-| [ADR-0001](./docs/adr/0001-mqtt-emqx.md) | Decisão do transporte MQTT/EMQX |
-| [slides/outline.md](./slides/outline.md) | Esqueleto da apresentação (skill dio-slides) |
-| [AGENTS.md](./AGENTS.md) | Guia para sessões de agente: estado, fluxo, decisões vinculantes |
+Sem argumentos, a demo roda Mario casual e mostra o loop da Forest of Illusion. Use `speed=0` para eliminar as pausas da fita. Com um broker próprio já ouvindo em 127.0.0.1:1883, acrescente `--external-broker` e encerre esse broker separadamente. Execute um jogo por vez.
 
-## Como acompanhar
+## Como um motor atende aos dois jogos
 
-- **Issues**: specs e tickets de cada estágio (issue-pai + sub-issues com dependências nativas) — labels `ready-for-agent` / `ready-for-human`.
-- **Pull Requests**: um PR por ticket, merged em ordem — os PRs merged são a evolução do projeto (as branches são removidas após o merge).
-- **Wiki**: `openwiki/` (OpenWiki, formato OKF) — a base de conhecimento do mundo do jogo (Super Mario World).
+1. A [seleção](src/game/selection.ts) aceita apenas jogos e fitas conhecidos. O Nest carrega o índice do jogo em [OpenWiki](openwiki/quickstart.md).
+2. O [profiler](src/domain/profiler/infer-profile.ts) considera os mesmos sinais nos dois jogos. Até o quinto evento, o advisor usa casual provisoriamente. Uma mediana inferior a 60 s sem saídas alternativas indica speedrunner. Depois vêm duas saídas alternativas ou quatro coletas para completionist. O restante é casual.
+3. A [progressão](src/domain/progression/progression-rules.ts) mantém o estado por sessão. Cada **Strategy** devolve mensagem e página relativa. Mario usa saídas, castelos e power-ups. Sonic lê o ato e compara o saldo atual do HUD com o limiar da wiki. O serviço comum monta a recomendação, evita repetições e publica no mesmo tópico.
+4. O [WorldAdvisor](agents/world-advisor/README.md) é opcional. A mudança de perfil informa o jogo para filtrar as páginas lidas pelo MCP. Não é preciso usar OpenRouter para as seis demos. Se optar pelo agente, guarde a chave apenas no arquivo local indicado no guia.
+
+## O recorte e a evidência
+
+O [guia do Sonic Stadium](https://www.sonicstadium.org/articles/features/zone-guides-sonic-the-hedgehog-16-bit-r569/) foi convertido em [uma zona](openwiki/sonic-the-hedgehog/areas/green-hill.md) e três atos com prosa, fontes e YAML. No [ato 2](openwiki/sonic-the-hedgehog/levels/green-hill-2.md), o valor de `special-rings` determina o conselho. Em Sonic, `inventory_opened` representa uma leitura do HUD. O valor de `rings` é um saldo e pode diminuir. A fita não prova que o jogador saltou no anel.
+
+Ficam de fora outras zonas, a contagem de esmeraldas, a fase especial jogável, emulação e captura de tela. A demo pressupõe esmeraldas pendentes e uma sessão por fita. O perfil é uma heurística, não uma medição de habilidade.
+
+## Do requisito ao teste
+
+[Spec](docs/specs/green-hill.md) · [Ticket](docs/specs/ticket-green-hill.md) · [ADR 0003](docs/adr/0003-green-hill.md) · [Testes de Green Hill](tests/green-hill.test.ts) · [Arquitetura](ARCHITECTURE.md)
+
+```bash
+npm test
+npm run typecheck
+npm run check:wiki
+cd agents/world-advisor
+uv run --frozen pytest -q
+```
+
+Os testes TypeScript usam a wiki real e um substituto do barramento. A suíte Python requer uv e simula MCP, modelo e MQTT. Uma regressão identificada no ciclo foi a dupla inscrição do profiler no Nest. O teste reproduziu a inferência no terceiro evento e passou após remover a inscrição repetida.

@@ -120,3 +120,20 @@ def test_model_failure_does_not_publish() -> None:
     WorldAdvisor(retriever, model, bus).advise(profile_changed())
 
     assert bus.published == []
+
+
+def test_sonic_uses_only_its_own_pages_and_rejects_unknown_games() -> None:
+    page = "openwiki/sonic-the-hedgehog/levels/green-hill-2.md"
+    retriever = FakeWikiRetriever({PAGE: "Mario", page: "Anel gigante"})
+    model = FakeAdviceModel(RecommendationDraft(message="Salte no anel.", wikiPage=page))
+    bus = FakeEventBus()
+    advisor = WorldAdvisor(retriever, model, bus)
+    event = profile_changed()
+    event.data["game"] = "unknown"
+    advisor.advise(event)
+    assert retriever.queries == []
+    event.data["game"] = "sonic-the-hedgehog"
+    advisor.advise(event)
+    assert "sonic" in retriever.queries[0]
+    assert model.calls == [("completionist", {page: "Anel gigante"})]
+    assert bus.published[0].data["evidence"]["wikiPage"] == page

@@ -1,5 +1,7 @@
 # ARCHITECTURE · Game Copilot
 
+> Extensão do fork · [ADR 0003](docs/adr/0003-green-hill.md) e [spec de Green Hill](docs/specs/green-hill.md) atualizam o escopo original abaixo. As etapas do curso permanecem como histórico.
+
 > Arquitetura e componentes do sistema. Escopo e decisões em [SCOPE.md](./SCOPE.md).
 > Stack: TypeScript strict · Vitest · OpenWiki (OKF v0.2) · OpenCode + Skills do Matt Pocock como processo de desenvolvimento.
 
@@ -254,3 +256,7 @@ Power-ups como "equipamento": **Cape Feather** (voo — ideal para castelos), **
 - **`MqttEventBus`**: ClientProxy falso verifica tópico, envelope, QoS 1, entrega local isolada e drenagem com ack.
 - **Contrato de eventos**: schema/tipo compartilhado — quebrar o payload quebra o build. A CI roda sem broker (`npm test` + `npm run typecheck` + `npm run check:wiki`).
 - **`world-advisor`**: suíte Python (`uv run pytest`) com fakes de MCP, LLM e barramento — sem broker, chave de API ou servidor MCP; job separado na CI.
+
+## 8. Contrato do fork
+
+Um jogo por execução. O provider do índice e o profiler usam a mesma seleção validada. Em Sonic, area é green-hill, level é green-hill-1, green-hill-2 ou green-hill-3. inventory_opened.data.rings é opcional. O evento profile_changed inclui data.game, com fallback para Mario para produtores antigos. O WorldAdvisor restringe as leituras ao diretório daquele título. A inferência continua independente de I/O e do nome da fita. Ver ADR 0003.

@@ -99,6 +99,24 @@ function requireFields(
   }
 }
 
+function validateAct(data: Record<string, unknown>, file: string): void {
+  const tips = data.tips as Record<string, unknown> | undefined;
+  for (const profile of ["casual", "completionist", "speedrunner"]) {
+    const tip = tips?.[profile];
+    if (typeof tip !== "string" || !tip.trim()) {
+      throw new KnowledgeLoaderError(`${file}: tips.${profile} ausente ou inválido`);
+    }
+  }
+  if (data.boss === true && data.specialRings === undefined) return;
+  const threshold = data.specialRings;
+  if (typeof threshold !== "number" || !Number.isSafeInteger(threshold) || threshold <= 0) {
+    throw new KnowledgeLoaderError(`${file}: special-rings inválido`);
+  }
+  if (typeof data.ready !== "string" || !data.ready.trim()) {
+    throw new KnowledgeLoaderError(`${file}: ready ausente`);
+  }
+}
+
 export function loadKnowledge(gameSlug: string, root = "openwiki"): KnowledgeIndex {
   const gameDir = join(root, gameSlug);
   if (!existsSync(gameDir)) {
@@ -124,7 +142,7 @@ export function loadKnowledge(gameSlug: string, root = "openwiki"): KnowledgeInd
     }
     for (const file of files) {
       const path = join(dirPath, file);
-      const text = readFileSync(path, "utf8");
+      const text = readFileSync(path, "utf8").replaceAll("\r\n", "\n");
       const data = schemaData(text, path);
       const type = data["type"];
       if (typeof type !== "string" || type !== expectedType) {
@@ -133,6 +151,9 @@ export function loadKnowledge(gameSlug: string, root = "openwiki"): KnowledgeInd
         );
       }
       requireFields(data, REQUIRED_FIELDS[expectedType] ?? [], path);
+      if (gameSlug === "sonic-the-hedgehog" && type === "level") {
+        validateAct(data, path);
+      }
       pages.push({ type: expectedType, data: normalizeObject(data) });
     }
   }

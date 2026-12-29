@@ -154,3 +154,18 @@ describe("loadKnowledge — integração com as páginas reais de SMW", () => {
     expect(ordem.at(-1)).toBe("star-road");
   });
 });
+
+it("lê o YAML após checkout com CRLF no Windows", () => {
+  const root = fixtureRoot();
+  writePage(root, "levels", "forest-of-illusion-4.md", FIXTURE_LEVEL().replaceAll("\n", "\r\n"));
+  expect(loadKnowledge("jogo-teste", root).levels[0]?.id).toBe("forest-of-illusion-4");
+});
+
+it("recusa um ato do Sonic sem a orientação de coleta", () => {
+  const root = fixtureRoot();
+  const dir = join(root, "sonic-the-hedgehog", "levels");
+  mkdirSync(dir, { recursive: true });
+  const bad = FIXTURE_LEVEL().replace("boss: false", "boss: false\ntips: {casual: siga, speedrunner: corra}");
+  writeFileSync(join(dir, "forest-of-illusion-4.md"), bad);
+  expect(() => loadKnowledge("sonic-the-hedgehog", root)).toThrow(/completionist/);
+});

@@ -19,7 +19,8 @@ export type AreaId =
   | "forest-of-illusion"
   | "chocolate-island"
   | "valley-of-bowser"
-  | "star-road";
+  | "star-road"
+  | "green-hill";
 
 export type ExitKind = "normal" | "secret" | "keyhole";
 
@@ -40,6 +41,7 @@ export interface LevelCompletedData {
 }
 
 export interface InventoryOpenedData {
+  rings?: number;
   reason: "check" | "collect";
 }
 
@@ -49,6 +51,7 @@ export interface BossEngagedData {
 }
 
 export interface ProfileChangedData {
+  game?: string;
   profile: PlayerProfile;
   confidence: number;
   signals: string[];
